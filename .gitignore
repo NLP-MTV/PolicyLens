@@ -22,3 +22,27 @@ htmlcov/
 #os files
 .DS_Store
 Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Large / regenerable data (keep the folders via .gitkeep)
+data/raw/*
+data/processed/*
+results/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!results/.gitkeep
+
+# Models and caches
+*.npy
+.cache/
+*.gguf
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
