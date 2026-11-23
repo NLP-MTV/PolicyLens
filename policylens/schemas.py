@@ -1,8 +1,10 @@
+"""Record types (see Dataset Structure in the proposal) and JSONL helpers."""
 from __future__ import annotations
 import json
 from dataclasses import dataclass, asdict, field, fields
 from pathlib import Path
 from typing import Iterable, Optional
+
 
 @dataclass
 class Document:
@@ -16,6 +18,7 @@ class Document:
     retrieval_date: str = ""
     version_status: str = ""
 
+
 @dataclass
 class Provision:
     provision_id: str
@@ -28,8 +31,8 @@ class Provision:
     page_number: Optional[int] = None
     source_url: str = ""
     article: Optional[str] = None     # "XI" for constitutional articles
-    level: str = "section"    
-    
+    level: str = "section"            # "section" | "subsection" | "preamble"
+
     @property
     def label(self) -> str:
         parts = [self.document_title]
@@ -37,6 +40,7 @@ class Provision:
             parts.append(f"Article {self.article}")
         parts.append(f"Section {self.subsection}" if self.subsection else self.section)
         return ", ".join(parts)
+
 
 @dataclass
 class Chunk:
@@ -70,6 +74,7 @@ class Question:
     split: str = ""                   # dev | val | test
     relevant: list = field(default_factory=list)   # list[Relevance]
     notes: str = ""
+
 
 def _from_dict(cls, d):
     names = {f.name for f in fields(cls)}
