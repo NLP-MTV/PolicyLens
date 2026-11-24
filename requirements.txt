@@ -17,3 +17,5 @@ pytesseract
 Pillow
 # Testing
 pytest
+# Web app
+streamlit>=1.40
