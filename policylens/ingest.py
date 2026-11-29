@@ -11,6 +11,45 @@ def extract_html(path) -> list[tuple[int, str]]:
     soup = BeautifulSoup(html, "lxml")
     for tag in soup(["script", "style", "nav", "header", "footer", "noscript"]):
         tag.decompose()
+    
+    # Make decimal and lowercase-letter list labels visible in the extracted text.
+    for ordered_list in soup.find_all("ol"):
+        style = ordered_list.get("type", "1")
+        if style not in {"1", "a"} or ordered_list.has_attr("reversed"):
+            continue
+
+        number = int(ordered_list.get("start", 1))
+
+        # Count only this list's own items. Each nested list starts its own count.
+        for item in ordered_list.find_all("li", recursive=False):
+            number = int(item.get("value", number))
+
+            if style == "1":
+                label = str(number)
+            else:
+                # HTML letter numbering continues as z, aa, ab, ...
+                label = ""
+                value = number
+                while value > 0:
+                    value, remainder = divmod(value - 1, 26)
+                    label = chr(ord("a") + remainder) + label
+
+            number += 1
+            if not label:
+                continue
+
+            # Put the label on the same line as the item's first words.
+            # A separate text node would make get_text("\n") insert a newline.
+            first_text = next(
+                (s for s in item.stripped_strings), None
+            )
+            if first_text is None or first_text.startswith(f"({label})"):
+                continue
+
+            for node in item.find_all(string=True):
+                if node.find_parent("li") is item and node.strip():
+                    node.replace_with(f"({label}) {node.lstrip()}")
+                    break
     return [(1, soup.get_text("\n"))]      # HTML has no pages; page numbers stay None downstream
 
 
