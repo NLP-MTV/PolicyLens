@@ -12,6 +12,7 @@ Always manually verify the output against the official copy (see scripts/build_c
 """
 from __future__ import annotations
 import re
+from dataclasses import replace
 from .ingest import page_at
 from .schemas import Provision
 
@@ -52,6 +53,48 @@ def split_subsections(body: str):
         subs.append((m.group(1), body[m.end():end].strip()))
     return preamble, subs
 
+_NUMBERED_LINE = re.compile(r"^[ \t]*\(([1-9]\d*)\)[ \t]+(\S[^\n]*)$", re.M)
+
+
+def expand_numbered(parent, fulltext, start, end, offsets):
+    """Split a lettered subsection when it ends with a clear numbered list."""
+    text = parent.text
+    items = list(_NUMBERED_LINE.finditer(text))
+    if len(items) < 2:
+        return [parent]
+
+    # Keep the governing introduction. A separate closing sentence may
+    # apply to every item, so leave the subsection whole in that case.
+    intro = text[:items[0].start()].strip()
+    if not intro or text[items[-1].end():].strip():
+        return [parent]
+
+    # Require consecutive, single-line items with no intervening prose.
+    previous_end = items[0].start()
+    for expected, item in enumerate(items, 1):
+        if item[1] != str(expected) or text[previous_end:item.start()].strip():
+            return [parent]
+        if re.search(r"\(\d+\)(?=\s|$)", item[2]):
+            return [parent]
+        previous_end = item.end()
+
+    # Locate the original wording so each child gets its own start page.
+    base = fulltext.find(text, start, end)
+    if base < 0 or fulltext.find(text, base + 1, end) >= 0:
+        return [parent]
+
+    records = [replace(parent, text=intro, page_number=page_at(offsets, base))]
+    for item in items:
+        number, wording = item.groups()
+        records.append(replace(
+            parent,
+            provision_id=f"{parent.provision_id}_{number}",
+            subsection=f"{parent.subsection}({number})",
+            text=wording.strip(),
+            page_number=page_at(offsets, base + item.start()),
+            level="paragraph",
+        ))
+    return records
 
 def _pid(doc_id: str, article, num: str, letter: str | None = None) -> str:
     pid = doc_id + (f"_ART{article}" if article else "") + f"_SEC{num.upper().replace('-', '')}"
@@ -104,10 +147,19 @@ def segment_document(doc, fulltext: str, offsets) -> list[Provision]:
                 article=art, level="preamble"))
         for letter, sub_text in subs:
             sub_heading, sub_body = split_heading(sub_text)
-            provisions.append(Provision(
-                provision_id=_pid(doc.document_id, art, number, letter), document_id=doc.document_id,
-                document_title=doc.title, section=section_label,
+            parent = Provision(
+                provision_id=_pid(doc.document_id, art, number, letter),
+                document_id=doc.document_id,
+                document_title=doc.title,
+                section=section_label,
                 subsection=f"{number}({letter})",
-                heading=sub_heading or heading, text=sub_body or sub_text,
-                page_number=page, source_url=doc.source_url, article=art, level="subsection"))
+                heading=sub_heading or heading,
+                text=sub_body or sub_text,
+                page_number=page,
+                source_url=doc.source_url,
+                article=art,
+                level="subsection",
+            )
+            # Children inherit this parent's ID prefix and citation metadata.
+            provisions.extend(expand_numbered(parent, fulltext, m.end(), end, offsets))
     return provisions
