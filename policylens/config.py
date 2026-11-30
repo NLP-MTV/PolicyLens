@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 RAW = DATA / "raw"
-PROCESSED = DATA / "processed"
+PROCESSED = ROOT / "corpus"
 ANNOT = DATA / "annotations"
 RESULTS = ROOT / "results"
 
