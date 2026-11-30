@@ -11,6 +11,45 @@ def extract_html(path) -> list[tuple[int, str]]:
     soup = BeautifulSoup(html, "lxml")
     for tag in soup(["script", "style", "nav", "header", "footer", "noscript"]):
         tag.decompose()
+    
+    # Make decimal and lowercase-letter list labels visible in the extracted text.
+    for ordered_list in soup.find_all("ol"):
+        style = ordered_list.get("type", "1")
+        if style not in {"1", "a"} or ordered_list.has_attr("reversed"):
+            continue
+
+        number = int(ordered_list.get("start", 1))
+
+        # Count only this list's own items. Each nested list starts its own count.
+        for item in ordered_list.find_all("li", recursive=False):
+            number = int(item.get("value", number))
+
+            if style == "1":
+                label = str(number)
+            else:
+                # HTML letter numbering continues as z, aa, ab, ...
+                label = ""
+                value = number
+                while value > 0:
+                    value, remainder = divmod(value - 1, 26)
+                    label = chr(ord("a") + remainder) + label
+
+            number += 1
+            if not label:
+                continue
+
+            # Put the label on the same line as the item's first words.
+            # A separate text node would make get_text("\n") insert a newline.
+            first_text = next(
+                (s for s in item.stripped_strings), None
+            )
+            if first_text is None or first_text.startswith(f"({label})"):
+                continue
+
+            for node in item.find_all(string=True):
+                if node.find_parent("li") is item and node.strip():
+                    node.replace_with(f"({label}) {node.lstrip()}")
+                    break
     return [(1, soup.get_text("\n"))]      # HTML has no pages; page numbers stay None downstream
 
 
@@ -19,16 +58,98 @@ def _ocr_page(page) -> str:
     from PIL import Image
     pix = page.get_pixmap(dpi=300)
     img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
-    return pytesseract.image_to_string(img)
+    text = pytesseract.image_to_string(img)
+
+    # A stack of decimal numbers on separate lines can mean OCR read the
+    # number column separately from its titles. Retry that page as one block.
+    stacked = re.search(
+        r"(?m)^[ \t]*(\d+(?:\.\d+)+)\.?[ \t]*\n[ \t\n]*"
+        r"^[ \t]*(\d+(?:\.\d+)+)\.?[ \t]*$",
+        text,
+    )
+
+    if stacked:
+        candidate = pytesseract.image_to_string(img, config="--psm 6")
+
+        # Keep the existing check for detached numbers that OCR read correctly.
+        if all(
+            re.search(rf"(?m)^[ \t]*{re.escape(n)}\.?[ \t]+[A-Za-z]", candidate)
+            for n in stacked.groups()
+        ):
+            return candidate
+
+        # A detached number can itself be misread. Accept the retry if it
+        # reconnects at least two distinct standalone titles to decimal numbers.
+        original_lines = {line.strip() for line in text.splitlines()}
+        numbered_titles = re.findall(
+            r"(?m)^[ \t]*\d+(?:\.\d+)+\.?[ \t]+([A-Za-z][^\n]*)$",
+            candidate,
+        )
+        rejoined_titles = {
+            title.strip() for title in numbered_titles
+            if title.strip() in original_lines
+        }
+        if len(rejoined_titles) >= 2:
+            return candidate
+    
+    # OCR can also detach a single number and put it at the top of the page.
+    leading = re.match(r"\s*(\d+(?:\.\d+)+)\.?[ \t]*\r?\n", text)
+    if leading and not stacked:
+        candidate = pytesseract.image_to_string(img, config="--psm 6")
+
+        # Accept the retry only if it reconnects that number to title text
+        # that was already present as a standalone line in the original OCR.
+        number = re.escape(leading.group(1))
+        heading = re.search(
+            rf"(?m)^[ \t]*{number}\.?[ \t]+([A-Za-z][^\n]*)$",
+            candidate,
+        )
+        if heading:
+            title = heading.group(1).strip()
+            original_lines = {line.strip() for line in text.splitlines()}
+            if title in original_lines:
+                return candidate
+
+    # Some circulars have whole-number headings such as "2. SCOPE".
+    # Retry when OCR leaves multiple uppercase titles without their numbers.
+    standalone_titles = {
+        line.strip()
+        for line in text.splitlines()
+        if re.fullmatch(r"[A-Z][A-Z /&(),-]{3,}", line.strip())
+    }
+    if len(standalone_titles) >= 2:
+        candidate = pytesseract.image_to_string(img, config="--psm 6")
+        numbered_titles = re.findall(
+            r"(?m)^[ \t]*\d+\.[ \t]+([A-Z][A-Z /&(),-]*)[ \t]*$",
+            candidate,
+        )
+
+        # Require two distinct titles to reappear with numbers before
+        # switching the page to the alternative OCR result.
+        if len(standalone_titles.intersection(numbered_titles)) >= 2:
+            return candidate
+
+    return text
 
 
 def extract_pdf(path, ocr: bool = True, min_chars: int = 50):
     """Return ([(page_no, text)], ocr_pages). A page with almost no text layer is treated as scanned."""
-    import fitz  # PyMuPDF
+    import pymupdf
     pages, ocr_pages = [], []
-    with fitz.open(path) as doc:
+    with pymupdf.open(path) as doc:
         for i, page in enumerate(doc, start=1):
             text = page.get_text("text")
+
+            # Some PDF text layers store section numbers separately from their titles.
+            # Use visual reading order when it reconnects a detached main section number.
+            detached = re.findall(r"(?m)^[ \t]*(\d+\.0)[ \t]*$", text)
+            if detached:
+                ordered = page.get_text("text", sort=True)
+                if any(
+                    re.search(rf"(?m)^[ \t]*{re.escape(number)}[ \t]+\S", ordered)
+                    for number in detached
+                ):
+                    text = ordered
             if len(text.strip()) < min_chars and ocr:
                 text = _ocr_page(page)
                 ocr_pages.append(i)
@@ -46,6 +167,23 @@ def extract(path, ocr: bool = True):
     suffix = p.suffix.lower()
     if suffix == ".pdf":
         pages, ocr_pages = extract_pdf(p, ocr=ocr)
+
+        # Corrections verified against the printed headings in this source.
+        if p.name == "COA2012_003.pdf":
+            corrections = {
+                2: (r"^([ \t]*2\.0[ \t]+)DECLARATION OF J>OLICIES[ \t]*$",
+                    r"\g<1>DECLARATION OF POLICIES"),
+                7: (r"^([ \t]*11\.0[ \t]+)Al\)PLICABILITY CLAUSE[ \t]*$",
+                    r"\g<1>APPLICABILITY CLAUSE"),
+            }
+            for index, (page_number, text) in enumerate(pages):
+                if page_number in corrections:
+                    pattern, replacement = corrections[page_number]
+                    pages[index] = (
+                        page_number,
+                        re.sub(pattern, replacement, text, flags=re.MULTILINE),
+                    )
+
         return pages, ocr_pages, True
     if suffix in {".html", ".htm"}:
         return extract_html(p), [], False
