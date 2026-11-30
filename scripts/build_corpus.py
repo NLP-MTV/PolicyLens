@@ -55,11 +55,17 @@ def main():
         text, offsets = build_fulltext(pages, has_pages)
         fulltexts[doc.document_id] = text
         provs = segment_document(doc, text, offsets)
+                
+        # Every document selected for this build must contribute evidence.
+        if not provs:
+            raise ValueError(
+                f"{doc.document_id}: extracted zero provisions from {path.name}. "
+                "Check the source text, OCR, and section headings before rebuilding."
+            )
         docs.append(doc)
         provisions.extend(provs)
-        flag = "" if provs else "  <-- NO PROVISIONS FOUND: check headings / OCR"
         ocr_note = f", OCR pages: {ocr_pages}" if ocr_pages else ""
-        print(f"{doc.document_id}: {len(text):,} chars, {len(provs)} provisions{ocr_note}{flag}")
+        print(f"{doc.document_id}: {len(text):,} chars, {len(provs)} provisions{ocr_note}")
         for p in provs:
             review.append({"provision_id": p.provision_id, "document_id": p.document_id,
                            "section": p.section, "subsection": p.subsection or "",
