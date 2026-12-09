@@ -31,6 +31,8 @@ class Provision:
     page_number: Optional[int] = None
     source_url: str = ""
     article: Optional[str] = None     # "XI" for constitutional articles
+    rule: Optional[str] = None        # "I" or "1" for implementing rules
+    rule_occurrence: Optional[int] = None
     level: str = "section"            # "section" | "subsection" | "preamble"
 
     @property
@@ -38,6 +40,11 @@ class Provision:
         parts = [self.document_title]
         if self.article:
             parts.append(f"Article {self.article}")
+        if self.rule:
+            rule_label = f"Rule {self.rule}"
+            if self.rule_occurrence:
+                rule_label += f" (occurrence {self.rule_occurrence})"
+            parts.append(rule_label)
         parts.append(f"Section {self.subsection}" if self.subsection else self.section)
         return ", ".join(parts)
 
