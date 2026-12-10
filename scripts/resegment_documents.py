@@ -10,7 +10,7 @@ changes:
   - provisions_review.csv:   rows of the selected documents are replaced; `verified` and
                              `corrections` are carried over for provisions whose ID and
                              text start are unchanged
-What it never touches: documents.jsonl, chunk files, other documents' records.
+
 fulltext/<id>.txt is only written if it does not exist yet (or with --update-fulltext).
 Backups of provisions.jsonl and provisions_review.csv are written next to the originals.
 
@@ -32,6 +32,28 @@ from policylens import config
 from policylens.ingest import build_fulltext, extract, remove_repeated_lines
 from policylens.schemas import Document, load_provisions, write_jsonl
 from policylens.segment import segment_document
+import hashlib
+import pickle
+
+from policylens import ingest
+
+EXTRACT_CACHE = config.ROOT / "corpus" / ".extract_cache"
+
+
+def cached_extract(src, ocr: bool):
+    """extract() with an on-disk cache. Key = PDF bytes + ingest.py bytes + OCR setting,
+    so the cache is reused only when neither the file nor the extraction code has changed."""
+    key = hashlib.sha1()
+    key.update(Path(src).read_bytes())
+    key.update(Path(ingest.__file__).read_bytes())
+    key.update(str(ocr).encode())
+    path = EXTRACT_CACHE / f"{key.hexdigest()}.pkl"
+    if path.exists():
+        return pickle.loads(path.read_bytes())
+    result = ingest.extract(src, ocr=ocr)
+    EXTRACT_CACHE.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(pickle.dumps(result))
+    return result
 
 REVIEW_FIELDS = [
     "provision_id", "document_id", "section", "subsection", "heading", "page",
@@ -85,7 +107,7 @@ def main() -> None:
         ft = fulltext_dir / f"{doc_id}.txt"
 
         if src.is_file() and not a.use_fulltext:
-            pages, _ocr_pages, has_pages = extract(src, ocr=not a.no_ocr)
+            pages, _ocr_pages, has_pages = cached_extract(src, ocr=not a.no_ocr)
             text, offsets = build_fulltext(remove_repeated_lines(pages), has_pages)
             origin = "raw"
         elif ft.is_file():
