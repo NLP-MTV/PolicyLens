@@ -53,3 +53,8 @@ def summarize(df: pd.DataFrame) -> pd.DataFrame:
         row["rerank_ms"] = round(g["rerank_ms"].mean(), 2)
         out.append(row)
     return pd.DataFrame(out)
+
+
+def first_relevant_rank(grades):
+    """1-based rank of the first directly relevant (grade 2) result, or None."""
+    return next((i + 1 for i, g in enumerate(grades) if g == 2), None)

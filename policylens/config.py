@@ -32,3 +32,12 @@ SPAN_CREDIT_THRESHOLD = 0.5
 SEED = 42
 SPLIT_RATIOS = {"dev": 0.6, "val": 0.2, "test": 0.2}
 BOOTSTRAP_RESAMPLES = 10_000
+
+# ---- Stage 7: RAG ----
+OLLAMA_URL = "http://localhost:11434"
+LLM_MAX_TOKENS = 512
+LLM_NUM_CTX = 4096
+ABSTAIN_PHRASE = "The available corpus does not contain enough evidence to answer this question."
+DISCLAIMER = ("PolicyLens is an information-access tool, not legal advice. "
+              "Always verify against the official source.")
+REVIEW_SAMPLE = {"answerable": 20, "unanswerable": 10}   # human-review sample (Table: rubric)

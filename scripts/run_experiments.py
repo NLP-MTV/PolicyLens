@@ -84,6 +84,19 @@ def main():
                       all_chunks[strat], questions, by_id)
         per_q = pd.concat([per_q, df], ignore_index=True)
 
+    # ---- rule for deploying the reranker, fixed in advance and applied on the VALIDATION split only:
+    #      adopt if mean MRR@5 improves and mean nDCG@5 does not decrease versus the selected base config
+    if a.split == "val":
+        m = per_q.groupby("config")[["MRR@5", "nDCG@5"]].mean()
+        e7 = next(c for c in m.index if c.startswith("E7"))
+        adopted = bool(m.loc[e7, "MRR@5"] > m.loc[best_cfg, "MRR@5"]
+                       and m.loc[e7, "nDCG@5"] >= m.loc[best_cfg, "nDCG@5"])
+        sel = json.loads(sel_path.read_text())
+        sel.update(rerank_adopted=adopted,
+                   rerank_rule="mean MRR@5 up and mean nDCG@5 not down on validation")
+        sel_path.write_text(json.dumps(sel, indent=2))
+        print(f"reranking adopted for deployment: {adopted}")
+
     # ---- outputs
     per_q.to_csv(res_dir / f"{a.split}_per_question.csv", index=False)
     summary = summarize(per_q)
