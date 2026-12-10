@@ -46,4 +46,5 @@ results/*
 .DS_Store
 .vscode/
 .idea/
+node_modules/
 /corpus/_backups
