@@ -16,8 +16,8 @@ LLM_MODEL = "qwen2.5:3b-instruct"            # Ollama tag; confirm after hardwar
 
 # Retrieval settings (initial values; tune on the DEVELOPMENT split only)
 BM25_K1 = 1.5
-BM25_B = 0.75
-RRF_K = 60
+BM25_B = 0.5
+RRF_K = 10
 DEPTH = 20          # candidates per retriever / candidates passed to the reranker
 TOP_K = 5           # evaluation cutoff
 
