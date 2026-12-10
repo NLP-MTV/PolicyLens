@@ -16,13 +16,19 @@ from dataclasses import replace
 from .ingest import page_at
 from .schemas import Provision
 
+from policylens.segment_mc import segment_mc15
+
+# OCR/HTML misreads of Rule III. None of these is a valid Roman numeral, so the mapping is safe.
+RULE_OCR_FIXES = {"IL": "III", "ILL": "III", "IIL": "III"}
+
 # HTML can put the period on the next line when only "SECTION 8" is bold.
 SECTION_RE = re.compile(
-    r"^[ \t]*(?:SECTION|SEC\.|Section|Sec\.)[ \t]*(\d+[A-Za-z]?)"
+    r"^[ \t]*(?:SECTION|SEC\.?|Section|Sec\.?)[ \t]*(?:\n[ \t]*)?(\d+[A-Za-z]?)"
     r"[ \t]*(?:\n[ \t]*)?[.:](?:[ \t]*[\u2013\u2014-])?[ \t]*",
     re.M,
 )
 ARTICLE_RE = re.compile(r"^[ \t]*ARTICLE[ \t]+([IVXLC]+|\d+)\b", re.M)
+RULE_RE = re.compile(r"^[ \t]*RULE[ \t]+([IVXLCDM]+|\d+)[ \t]*$", re.I | re.M)
 HEADING_RE = re.compile(r"^\s*([^\n]{3,150}?)\.\s*[\u2013\u2014-]\s*", re.S)
 SUBSEC_RE = re.compile(r"(?:(?<=\s)|^)\(([a-z])\)(?=\s)")
 
@@ -99,8 +105,11 @@ def expand_numbered(parent, fulltext, start, end, offsets):
         ))
     return records
 
-def _pid(doc_id: str, article, num: str, letter: str | None = None) -> str:
-    pid = doc_id + (f"_ART{article}" if article else "") + f"_SEC{num.upper().replace('-', '')}"
+def _pid(doc_id: str, article, num: str, letter: str | None = None,
+         rule: str | None = None) -> str:
+    pid = doc_id + (f"_ART{article}" if article else "")
+    pid += f"_RULE{rule}" if rule else ""
+    pid += f"_SEC{num.upper().replace('-', '')}"
     return pid + (f"_{letter.upper()}" if letter else "")
 
 def _segment_numbered_attachment(doc, fulltext, offsets):
@@ -238,6 +247,53 @@ def _segment_numbered_attachment(doc, fulltext, offsets):
 
     return records
 
+INNER_SECTION_RE = re.compile(r"^[ \t]*Section[ \t]+(\d+)[ \t]*[.:][ \t]*", re.I | re.M)
+
+
+def _split_inner_sections(parent, fulltext, offsets, search_start, search_end):
+    """Split a main decimal section (e.g. 5.0) at its inner 'Section 1.', 'Section 2.' ... headings.
+
+    Inner numbers must run 1, 2, 3, ... in order, so cross-references such as
+    'Section 7. of the Act' at the start of a line are ignored.
+    """
+    marks, last = [], 0
+    for m in INNER_SECTION_RE.finditer(parent.text):
+        n = int(m.group(1))
+        if n == last + 1:
+            marks.append((n, m))
+            last = n
+    if len(marks) < 2:
+        return [parent]
+
+    base = fulltext.find(parent.text, search_start, search_end)
+
+    def page_for(offset):
+        return page_at(offsets, base + offset) if base >= 0 else parent.page_number
+
+    out = []
+    preamble = parent.text[:marks[0][1].start()].strip()
+    if preamble:
+        out.append(replace(parent, text=preamble, level="preamble"))
+    for i, (n, m) in enumerate(marks):
+        end = marks[i + 1][1].start() if i + 1 < len(marks) else len(parent.text)
+        raw = parent.text[m.end():end]
+        heading, body = split_heading(raw)
+        if not heading:
+            dash = re.match(r"\s*([A-Z][^\n.]{2,100}?)[ \t]+[-\u2013\u2014][ \t]+", raw)
+            if dash and len(dash.group(1).split()) <= 12:
+                heading, body = dash.group(1).strip(), raw[dash.end():].strip()
+        out.append(replace(
+            parent,
+            provision_id=f"{parent.provision_id}_S{n}",
+            subsection=f"Section {n}",
+            heading=heading or parent.heading,
+            text=body or raw.strip(),
+            page_number=page_for(m.start()),
+            level="subsection",
+        ))
+    return out
+
+
 def _segment_decimal_circular(doc, fulltext, offsets):
     """Split a circular at its main 1.0, 2.0, ... headings."""
     if doc.document_type.casefold() != "circular":
@@ -326,7 +382,7 @@ def _segment_decimal_circular(doc, fulltext, offsets):
         if not body:
             raise ValueError(f"{doc.document_id}: empty section {section_number}")
         
-        records.append(Provision(
+        provision = Provision(
             provision_id=f"{doc.document_id}_SEC{id_number}",
             document_id=doc.document_id,
             document_title=doc.title,
@@ -338,7 +394,8 @@ def _segment_decimal_circular(doc, fulltext, offsets):
             source_url=doc.source_url,
             article=None,
             level="section",
-        ))
+        )
+        records.extend(_split_inner_sections(provision, fulltext, offsets, body_start, end))
 
     for index, (letter, start, body_start, page) in enumerate(annexes):
         end = annexes[index + 1][1] if index + 1 < len(annexes) else len(fulltext)
@@ -363,8 +420,11 @@ def _segment_decimal_circular(doc, fulltext, offsets):
     return records
 
 def segment_document(doc, fulltext: str, offsets) -> list[Provision]:
+    if doc.document_id == "MC15_2023":
+        return segment_mc15(doc, fulltext, offsets)
     """doc: Document-like with document_id, title, source_url."""
     events = [("article", m.start(), m) for m in ARTICLE_RE.finditer(fulltext)]
+    events.extend(("rule", m.start(), m) for m in RULE_RE.finditer(fulltext))
     
     for match in SECTION_RE.finditer(fulltext):
         # A circular may reproduce another law's section immediately after
@@ -394,26 +454,35 @@ def segment_document(doc, fulltext: str, offsets) -> list[Provision]:
     events.sort(key=lambda e: e[1])
 
     # Walk events, accepting only plausible section headings (increasing numbers within an article)
-    accepted, article, last = [], None, 0
+    accepted, article, rule, rule_occurrence, last = [], None, None, None, 0
+    rule_occurrences = {}
     for kind, pos, m in events:
         if kind == "article":
-            article, last = m.group(1), 0
-            accepted.append(("article", pos, m, article))
+            article, rule, rule_occurrence, last = m.group(1), None, None, 0
+            accepted.append(("article", pos, m, article, rule, rule_occurrence))
+        elif kind == "rule":
+            rule = m.group(1).upper()
+            rule = RULE_OCR_FIXES.get(rule, rule)
+            occurrence_key = (article, rule)
+            rule_occurrences[occurrence_key] = rule_occurrences.get(occurrence_key, 0) + 1
+            rule_occurrence = rule_occurrences[occurrence_key]
+            last = 0
+            accepted.append(("rule", pos, m, article, rule, rule_occurrence))
         else:
             n = _num(m.group(1))
             if n > last or (n == last and not m.group(1).isdigit()):
                 last = n
-                accepted.append(("section", pos, m, article))
+                accepted.append(("section", pos, m, article, rule, rule_occurrence))
 
     # Some circulars use decimal attachment headings instead of "SECTION".
-    if not any(kind == "section" for kind, _, _, _ in accepted):
+    if not any(kind == "section" for kind, *_ in accepted):
         attachment = _segment_numbered_attachment(doc, fulltext, offsets)
         if attachment:
             return attachment
         return _segment_decimal_circular(doc, fulltext, offsets)
     
     provisions: list[Provision] = []
-    for i, (kind, pos, m, art) in enumerate(accepted):
+    for i, (kind, pos, m, art, current_rule, current_rule_occurrence) in enumerate(accepted):
         if kind != "section":
             continue
         end = accepted[i + 1][1] if i + 1 < len(accepted) else len(fulltext)
@@ -423,25 +492,33 @@ def segment_document(doc, fulltext: str, offsets) -> list[Provision]:
         page = page_at(offsets, pos)
         section_label = f"Section {number}"
         preamble, subs = split_subsections(body)
+        rule_key = current_rule
+        if current_rule and current_rule_occurrence and current_rule_occurrence > 1:
+            rule_key = f"{current_rule}_{current_rule_occurrence}"
+        rule_occurrence = (
+            current_rule_occurrence
+            if current_rule_occurrence and current_rule_occurrence > 1
+            else None
+        )
 
         if not subs:
             provisions.append(Provision(
-                provision_id=_pid(doc.document_id, art, number), document_id=doc.document_id,
+                provision_id=_pid(doc.document_id, art, number, rule=rule_key), document_id=doc.document_id,
                 document_title=doc.title, section=section_label, subsection=None,
                 heading=heading, text=body, page_number=page, source_url=doc.source_url,
-                article=art, level="section"))
+                article=art, rule=current_rule, rule_occurrence=rule_occurrence, level="section"))
             continue
 
         if preamble:
             provisions.append(Provision(
-                provision_id=_pid(doc.document_id, art, number), document_id=doc.document_id,
+                provision_id=_pid(doc.document_id, art, number, rule=rule_key), document_id=doc.document_id,
                 document_title=doc.title, section=section_label, subsection=None,
                 heading=heading, text=preamble, page_number=page, source_url=doc.source_url,
-                article=art, level="preamble"))
+                article=art, rule=current_rule, rule_occurrence=rule_occurrence, level="preamble"))
         for letter, sub_text in subs:
             sub_heading, sub_body = split_heading(sub_text)
             parent = Provision(
-                provision_id=_pid(doc.document_id, art, number, letter),
+                provision_id=_pid(doc.document_id, art, number, letter, rule_key),
                 document_id=doc.document_id,
                 document_title=doc.title,
                 section=section_label,
@@ -451,6 +528,8 @@ def segment_document(doc, fulltext: str, offsets) -> list[Provision]:
                 page_number=page,
                 source_url=doc.source_url,
                 article=art,
+                rule=current_rule,
+                rule_occurrence=rule_occurrence,
                 level="subsection",
             )
             # Children inherit this parent's ID prefix and citation metadata.
