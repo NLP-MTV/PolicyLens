@@ -1,0 +1,9 @@
+# Extra dependencies for Stages 7-9 (RAG, web app, answer evaluation).
+# Install on top of your existing requirements:  pip install -r requirements-app.txt
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.5
+requests>=2.31
+matplotlib>=3.8
+scikit-learn>=1.4
+pytest>=8.0
