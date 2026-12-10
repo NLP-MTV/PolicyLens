@@ -48,3 +48,14 @@ results/*
 .idea/
 node_modules/
 /corpus/_backups
+/corpus/.extract_cache
+corpus/chunks_fixed.backup-20261210-152828.jsonl
+corpus/chunks_fixed.backup-20261210-153801.jsonl
+corpus/chunks_fixed.backup-20261210-183206.jsonl
+corpus/chunks_structure.backup-20261210-152828.jsonl
+corpus/chunks_structure.backup-20261210-153801.jsonl
+corpus/chunks_structure.backup-20261210-154739.jsonl
+corpus/chunks_structure.backup-20261210-155123.jsonl
+corpus/chunks_structure.backup-20261210-183206.jsonl
+scripts/check_chunks.py
+scripts/check_lead_ins.py

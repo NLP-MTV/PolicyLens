@@ -4,6 +4,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
+
+PAGE_FOOTER = re.compile(r"(?im)^[ \t]*page\s+\d{1,4}\s+of\s+\d{1,4}\b[ \t]*")
+
 HTML_CORRECTIONS = {
     "PD1445.html": [
         # printed "SEC. 18." between 12 and 14, and "SEC. 78." between 72 and 74
@@ -19,8 +22,25 @@ PDF_CORRECTIONS = {
     "RA6713_IRR.pdf": [   # printed "Section 4, Every department..." with a comma
         (r"^([ \t]*Section\s+4),(\s+Every\s+department,?\s+office\b)", r"\1.\2"),
     ],
+    
 }
 
+PAGE_MARKER = re.compile(r"(?im)^[ \t]*page\s+\d{1,4}\s+of\s+\d{1,4}\b[ \t]*")
+def for_index(text: str) -> str:
+    """Remove printed 'Page N of M' footers from text used for indexing only."""
+    return PAGE_FOOTER.sub("", text)
+
+
+def strip_page_markers(pages):
+    """Remove printed 'Page N of M' running footers at the start of a line, keeping the rest of the line."""
+    cleaned, removed = [], 0
+    for n, text in pages:
+        text, count = PAGE_MARKER.subn("", text)
+        removed += count
+        cleaned.append((n, text))
+    if removed:
+        print(f"[ingest] removed {removed} 'Page N of M' marker(s)")
+    return cleaned
 
 def _apply_corrections(name, pages, table):
     rules = table.get(name)
@@ -199,6 +219,7 @@ def extract(path, ocr: bool = True):
     suffix = p.suffix.lower()
     if suffix == ".pdf":
         pages, ocr_pages = extract_pdf(p, ocr=ocr)
+        # pages = strip_page_markers(pages)
 
         # Corrections verified against the printed headings in this source.
         if p.name == "COA2012_003.pdf":
