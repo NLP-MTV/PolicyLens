@@ -1179,13 +1179,13 @@ EachBAC shall have five (5) or seven (7) members, at the discretion of the HoPE.
 It shall be chaired by at least a third ranking permanent official of the Procuring Entity
 or in the absence thereof, a permanent official of the next lower rank other than the
 duly authorized representative of the HoPE. The members of the BAC shall be
-designated by theHoPE. However, in no case shall the HoPE or the approving authority
+designated by the HoPE. However, in no case shall the HoPE or the approving authority
 be a member of the BACand the Chief Accountant cannot be a regular member of the
 BAC.
 
 Unless sooner removed for a cause, the members of the BAC shall have a fixed
 term of one (1) year reckoned from the date of designation, renewable at the discretion
-of theHoPE: Provided, That no member of the BAC shall serve for more than three (3)
+of the HoPE: Provided, That no member of the BAC shall serve for more than three (3)
 consecutive terms, except when allowed by the HoPE. In case of resignation,
 retirement, separation, transfer, re-assignment, removal, or deaththe replacement shall
 serve only for the unexpired term: Provided, Further, That, in case of leave or
@@ -1543,7 +1543,7 @@ directly or indirectly.
 Sec.56. Bid Security. – All Bidsunder modes of procurement to be determined
 in the IRR shall be accompanied by a Bid security, which shall serve as a guarantee
 that, after receipt of the Notice of Award, the winning bidder shall enter into contract
-with theProcuring Entity within the stipulated time and furnish the required
+with the Procuring Entity within the stipulated time and furnish the required
 performance security. The specific amounts and allowable forms of the Bid security
 shall be prescribed in the IRR: Provided, That, sectors enumerated under Section 76 of
 this Act may be allowed to post such other forms such as bid securing declaration.

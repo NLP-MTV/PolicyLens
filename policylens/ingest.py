@@ -4,6 +4,38 @@ import re
 from collections import Counter
 from pathlib import Path
 
+HTML_CORRECTIONS = {
+    "PD1445.html": [
+        # printed "SEC. 18." between 12 and 14, and "SEC. 78." between 72 and 74
+        (r"(SEC\.\s*)18(\.\s*The\s+National\s+Government\s+Audit\s+Office\b)", r"\g<1>13\2"),
+        (r"(SEC\.\s*)78(\.\s*Credit\s+for\s+loss\s+occurring\s+in\s+transit\b)", r"\g<1>73\2"),
+    ],
+}
+
+PDF_CORRECTIONS = {
+    "RA12009.pdf": [   # printed "Sec. 19 Warehousing..." with no period after the number
+        (r"(Sec\.\s*19)(\s+Warehousing\s+and\s+Inventory\s+System\.)", r"\1.\2"),
+    ],
+    "RA6713_IRR.pdf": [   # printed "Section 4, Every department..." with a comma
+        (r"^([ \t]*Section\s+4),(\s+Every\s+department,?\s+office\b)", r"\1.\2"),
+    ],
+}
+
+
+def _apply_corrections(name, pages, table):
+    rules = table.get(name)
+    if not rules:
+        return pages
+    pages = list(pages)
+    for pattern, replacement in rules:
+        total = 0
+        for i, (n, text) in enumerate(pages):
+            text, count = re.subn(pattern, replacement, text, flags=re.M)
+            pages[i] = (n, text)
+            total += count
+        if total != 1:
+            raise ValueError(f"{name}: correction {pattern!r} matched {total} times in total, expected 1")
+    return pages
 
 def extract_html(path) -> list[tuple[int, str]]:
     from bs4 import BeautifulSoup
@@ -183,10 +215,10 @@ def extract(path, ocr: bool = True):
                         page_number,
                         re.sub(pattern, replacement, text, flags=re.MULTILINE),
                     )
-
+        pages = _apply_corrections(p.name, pages, PDF_CORRECTIONS)
         return pages, ocr_pages, True
     if suffix in {".html", ".htm"}:
-        return extract_html(p), [], False
+        return _apply_corrections(p.name, extract_html(p), HTML_CORRECTIONS), [], False
     if suffix == ".txt":
         return extract_txt(p), [], False
     raise ValueError(f"Unsupported file type: {p}")
@@ -212,6 +244,7 @@ def normalize_text(text: str) -> str:
     text = (text.replace("\u201c", '"').replace("\u201d", '"')
                 .replace("\u2018", "'").replace("\u2019", "'"))
     text = re.sub(r"(\w)-\n([a-z])", r"\1\2", text)          # de-hyphenate line breaks
+    text = re.sub(r"\b(of|the|and|for)(?=[A-Z][a-z])", r"\1 ", text)   # theHoPE" -> "the HoPE"
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r" ?\n ?", "\n", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
