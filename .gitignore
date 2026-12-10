@@ -47,3 +47,4 @@ results/*
 .vscode/
 .idea/
 node_modules/
+/corpus/_backups

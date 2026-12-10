@@ -1,9 +1,9 @@
-ich OF 7,
-SEF OF Ty,
+acl OF 7,
+SEF OF 77,
 
-SUDSiy
+Ru
 
-i,
+im,
 
 Republic of the Philippines
 
@@ -25,10 +25,10 @@ Office of the Ombudsman are hereby prescribed and promulgated:
 Rule I
 PRELIMINARY PROVISIONS
 
-Section 1. Tit/e.— These rules shall be known as the "Revised Rules of Procedure of the Office of
+Section 1. Title.— These rules shall be known as the "Revised Rules of Procedure of the Office of
 the Ombudsman."
 
-Section 2. Coverage.— These Rules shall apply to all criminal, administrative and forfeiture
+Section 2. Coverage. These Rules shall apply to all criminal, administrative and forfeiture
 complaints, grievances or requests for assistance, and such other matters cognizable by the Office of the
 Ombudsman.
 
@@ -118,7 +118,7 @@ Section 8. Records management— Existing protocols shall be observed in keeping
 standards of proper records management.
 
 )
-Rule II
+Rule III
 
 REQUESTS FOR ASSISTANCE
 
@@ -259,7 +259,7 @@ officer or employee to whom it was addressed, without prejudice to contempt proc
 Rule IV
 \ FACT-FINDING INVESTIGATION
 
-Section 1. Fact-finding investigation; how initiated A complaint may be filed in any form or
+Section 1. Fact-finding investigation; how initiated— A complaint may be filed in any form or
 manner. A complaint, for purposes of this rule, should contain verifiable leads or particulars sufficient to
 warrant the exercise of the Ombudsman's investigatory powers but insufficient in form and substance to
 warrant a preliminary investigation, administrative adjudication or forfeiture proceedings.
@@ -282,7 +282,7 @@ plan and shall end with the submission of an investigation report to the directo
 The period herein prescribed may be extended by written authority of the Ombudsman or the Deputy
 Ombudsman for justifiable reasons to be indicated in a progress report.
 
-Section 3. Result of the fact-finding investigation. Where the filing of charges is warranted, the
+Section 3. Result of the fact-finding investigation.— Where the filing of charges is warranted, the
 investigator shall recommend the filing of a criminal, administrative and/or forfeiture complaint; otherwise,
 the investigator shall recommend that the investigation be closed and terminated.
 
@@ -303,7 +303,7 @@ witnesses, relevant documents or other kinds of evidence.
 Unless otherwise provided, the investigator shall act as the nominal complainant who shall sign the
 formal complaint and actively participate in subsequent proceedings.
 
-Section 5. Confidentiality. In view of the nature of fact-finding investigation, utmost
+Section 5. Confidentiality In view of the nature of fact-finding investigation, utmost
 confidentiality shall be observed. Breach of confidentiality shall be dealt with accordingly. It shall also be
 the duty of the investigator to ensure the integrity and security of any documentary or other kinds of evidence
 gathered in the course of the fact-finding investigation.
@@ -321,7 +321,7 @@ government units, government-owned and -controlled corporations and their subsid
 Ombudsman, without prejudice to the privilege of immunity from suit, and provided that impeachable
 officers may only be criminally charged in court after their tenure.
 
-\ Section 3. Quantum of evidence. The quantum of evidence for preliminary investigations and
+\ Section 3. Quantum of evidence.— The quantum of evidence for preliminary investigations and
 inquest proceedings is prima facie evidence with reasonable certainty of conviction. This quantum exists
 when a prima facie case is established by the evidence-at-hand, including but not limited to testimonial
 evidence, documentary evidence, and real evidence; where such evidence, on its own and if left
@@ -422,7 +422,7 @@ UNIFORM PROCEDURE FOR DOCKETED CASES
 Section 1. Applicability— Unless otherwise specifically provided, the following provisions shall
 apply to criminal, administrative and forfeiture cases upon docketing of the formal complaint.
 
-Section 2. Formal complaint A criminal, administrative and/or forfeiture case may be initiated by
+Section 2. Formal complaint— A criminal, administrative and/or forfeiture case may be initiated by
 a written complaint under oath accompanied by affidavits of witnesses and other evidence in support of the
 charge. Such complaint shall be accompanied by a Certificate of Non-Forum Shopping duly subscribed and
 sworn to by the complainant or his/her counsel. The complaint shall be filed in two (2) originals and such
@@ -443,7 +443,7 @@ counter-affidavit, with proof of service to the respondent/s.
 subject to the approval of the bureau director, wherein the parties shall be afforded the opportunity to be
 present but without the right to examine or cross-examine.
 
-(c) Ifthe respondent does not file a counter-affidavit within the reglementary period despite
+(c) If the respondent does not file a counter-affidavit within the reglementary period despite
 due notice, or cannot be served with the order to file counter-affidavit or refuses to receive the said order,
 we complaint shall be deemed submitted for resolution on the basis of the evidence on record.
 
@@ -461,7 +461,7 @@ or the Deputy Ombudsman for justifiable reasons.
 In the manner of filing pleadings and other submissions, Section 3 of Rule 13 of the Rules of Court
 shall apply suppletorily, subject to the e-filing guidelines to be issued by the Office of the Ombudsman.
 
-Section 4. Prohibited pleadings. The following pleadings are prohibited and shall be expunged
+Section 4. Prohibited pleadings The following pleadings are prohibited and shall be expunged
 from the records:
 
 (a) Motion to dismiss;
@@ -641,7 +641,7 @@ proceedings;
 persons present at such proceedings, which behavior undermines the authority or dignity of the
 Office of the Ombudsman in the conduct of such proceedings; or
 3. Unjustifiable refusal to be sworn or to answer a question propounded, after being duly required to
-' do so.
+, do so.
 
 A person adjudged guilty of direct contempt may be punished by a fine not exceeding Two
 Thousand Pesos (P2,000.00) or, if he/she is a public officer or employee covered by the jurisdiction of the
@@ -649,7 +649,7 @@ Office of the Ombudsman, suspension from office for a period not exceeding ten (
 discretion of the Ombudsman or duly authorized official. The order of contempt shall clearly and briefly
 state the facts constituting the contempt.
 
-(b) /ndirect Contempt — After a charge in writing has been filed, and an opportunity has been given
+(b) Jndirect Contempt — After a charge in writing has been filed, and an opportunity has been given
 to comment and be heard thereon within such period as may be fixed by the Office of the Ombudsman, any
 person found guilty of any of the following acts may be punished for indirect contempt:
 
@@ -688,7 +688,7 @@ The fine imposed under this Section shall be paid to the Office of the Ombudsman
 personal liability of the respondent. This Section is without prejudice to the filing of appropriate
 administrative, civil or criminal actions, if warranted.
 
-Section 3. Subpoena power The Ombudsman and authorized officials, investigators and
+Section 3. Subpoena power— The Ombudsman and authorized officials, investigators and
 prosecutors may, at any stage of the proceedings, issue subpoena ad testificandum to compel the attendance
 of witnesses and/or subpoena duces tecum for the production of documents or objects relevant to the case.
 
@@ -711,7 +711,7 @@ ridicule or public censure.
 Section 7. Suppletory application In all matters not provided in these rules, the Rules of Court
 shall apply in a suppletory character, or by analogy whenever practicable.
 
-Section 8. Prospective application. — These Rules shall apply to cases filed upon the effectivity
+Section 8. Prospective application. These Rules shall apply to cases filed upon the effectivity
 hereof and to pending cases insofar as practicable.
 
 Section 9. Separability clause.— If any provision of these Rules is declared unconstitutional, other
